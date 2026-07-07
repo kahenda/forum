@@ -2,4 +2,7 @@ module forum
 
 go 1.25.0
 
-require golang.org/x/crypto v0.53.0 // indirect
+require (
+	github.com/google/uuid v1.6.0
+	golang.org/x/crypto v0.53.0
+)
