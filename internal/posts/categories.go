@@ -3,7 +3,7 @@ package posts
 import (
 	"database/sql"
 
-	"forum/internal/models"
+	"github.com/kahenda/forum/internal/models"
 )
 
 // GetCategories fetches all available categories from the database
