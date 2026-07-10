@@ -3,11 +3,10 @@ package models
 import "time"
 
 type Comment struct {
-	ID        int    'json:"id"'
-	PostID    int    'json:"post_id"'
-	UserID    int    'json:"user_id"'
-	Content   int    'json:"content"'
-	CreatedAt int    'json:"creted_at"'
-
-	AuthorName string 'json:"author_name"
+	ID         int64     `json:"id"`
+	PostID     int64     `json:"post_id"`
+	UserID     int64     `json:"user_id"`
+	Content    string    `json:"content"`
+	CreatedAt  time.Time `json:"created_at"`
+	AuthorName string    `json:"author_name"`
 }
