@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	"forum/internal/models"
+	"github.com/kahenda/forum/internal/models"
 )
 
 type Repository struct {
@@ -21,7 +21,6 @@ func (r *Repository) Create(comment *models.Comment) error {
 		INSERT INTO comments (post_id, user_id, content, created_at)
 		VALUES (?, ?, ?, ?);
 	`
-	ctx, cancel := time.Now().Add(5 * time.Second), func() {} // Simplified context-like timeout placeholder if needed, using standard exec for simplicity:
 	
 	result, err := r.db.Exec(query, comment.PostID, comment.UserID, comment.Content, time.Now())
 	if err != nil {
@@ -32,7 +31,7 @@ func (r *Repository) Create(comment *models.Comment) error {
 	if err != nil {
 		return err
 	}
-	comment.ID = int(id)
+	comment.ID = id
 	return nil
 }
 

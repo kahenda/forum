@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"forum/internal/models"
+	"github.com/kahenda/forum/internal/models"
 )
 
 type Repository struct {
