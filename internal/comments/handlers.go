@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"forum/internal/models"
+	"github.com/kahenda/forum/internal/models"
 )
 
 type Handler struct {
@@ -54,8 +54,8 @@ func (h *Handler) HandleCreateComment(w http.ResponseWriter, r *http.Request) {
 
 	// 4. Build the model and save it to the database
 	comment := &models.Comment{
-		PostID:  postID,
-		UserID:  userID,
+		PostID:  int64(postID),
+		UserID:  int64(userID),
 		Content: content,
 	}
 

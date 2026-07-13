@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"forum/internal/models"
+	"github.com/kahenda/forum/internal/models"
 )
 
 type Handler struct {
