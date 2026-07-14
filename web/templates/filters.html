@@ -1,0 +1,36 @@
+{{ define "content" }}
+<h2>Filters</h2>
+<form method="GET" action="/filters">
+  <div>
+    <p>Categories (optional)</p>
+    {{ range .Categories }}
+      <label>
+        <input type="checkbox" name="categories" value="{{ .ID }}">
+        {{ .Name }}
+      </label><br>
+    {{ end }}
+  </div>
+
+  <div>
+    <label><input type="checkbox" name="created" value="1"> Created posts (logged-in)</label>
+  </div>
+  <div>
+    <label><input type="checkbox" name="liked" value="1"> Liked posts (logged-in)</label>
+  </div>
+
+  <button type="submit">Apply</button>
+</form>
+{{ if .Error }}<p class="error">{{ .Error }}</p>{{ end }}
+
+<h3>Results</h3>
+<ul>
+{{ range .Posts }}
+  <li>
+    <h4><a href="/posts/{{ .ID }}">{{ .Title }}</a></h4>
+    <div>👍 {{ .Reactions.Likes }} 👎 {{ .Reactions.Dislikes }}</div>
+  </li>
+{{ else }}
+  <li>No posts</li>
+{{ end }}
+</ul>
+{{ end }}

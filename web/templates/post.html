@@ -1,0 +1,57 @@
+{{ define "content" }}
+<h2>{{ .Post.Title }}</h2>
+<div>By user #{{ .Post.UserID }} • {{ .Post.CreatedAt }}</div>
+
+<div>Categories:
+  {{ range .Post.Categories }}<span class="cat">{{ . }}</span>{{ end }}
+</div>
+
+<div class="post-body">{{ .Post.Body }}</div>
+
+<h3>Reactions</h3>
+<div>👍 {{ .Post.Reactions.Likes }} 👎 {{ .Post.Reactions.Dislikes }}</div>
+
+{{ if .IsAuth }}
+  <form method="POST" action="/posts/{{ .Post.ID }}/like" style="display:inline">
+    <button type="submit">Like</button>
+  </form>
+  <form method="POST" action="/posts/{{ .Post.ID }}/dislike" style="display:inline">
+    <button type="submit">Dislike</button>
+  </form>
+{{ end }}
+
+<hr>
+
+<h3>Comments</h3>
+<ul>
+{{ range .Comments }}
+  <li>
+    <div>{{ .Body }}</div>
+    <div>By user #{{ .UserID }} • {{ .CreatedAt }}</div>
+    <div>👍 {{ .Reactions.Likes }} 👎 {{ .Reactions.Dislikes }}</div>
+
+    {{ if $.IsAuth }}
+      <form method="POST" action="/comments/{{ .ID }}/like" style="display:inline">
+        <button type="submit">Like</button>
+      </form>
+      <form method="POST" action="/comments/{{ .ID }}/dislike" style="display:inline">
+        <button type="submit">Dislike</button>
+      </form>
+    {{ end }}
+  </li>
+{{ else }}
+  <li>No comments yet</li>
+{{ end }}
+</ul>
+
+{{ if .IsAuth }}
+  <h3>Add comment</h3>
+  {{ if .CommentError }}<p class="error">{{ .CommentError }}</p>{{ end }}
+  <form method="POST" action="/posts/{{ .Post.ID }}/comment">
+    <textarea name="body" rows="4" required></textarea><br>
+    <button type="submit">Send</button>
+  </form>
+{{ else }}
+  <p><a href="/login">Login</a> to comment</p>
+{{ end }}
+{{ end }}
