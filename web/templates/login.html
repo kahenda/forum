@@ -1,0 +1,11 @@
+{{ define "content" }}
+<h2>Login</h2>
+{{ if .Error }}<p class="error">{{ .Error }}</p>{{ end }}
+<form method="POST" action="/login">
+  <label>Login (email or username)</label>
+  <input name="login" type="text" required>
+  <label>Password</label>
+  <input name="password" type="password" required>
+  <button type="submit">Login</button>
+</form>
+{{ end }}
