@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Forum</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+  </head>
+  <body>
+    <header>
+      <h1>Forum</h1>
+      <nav>
+        <a href="/">Home</a>
+        <a href="/filters">Filters</a>
+        {{ if .IsAuth }}
+          <a href="/posts/new">Create post</a>
+          <form method="POST" action="/logout" style="display:inline">
+            <button type="submit">Logout</button>
+          </form>
+        {{ else }}
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        {{ end }}
+      </nav>
+    </header>
+    <main>
+      {{ template "content" . }}
+    </main>
+  </body>
+</html>
