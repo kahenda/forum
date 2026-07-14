@@ -1,0 +1,23 @@
+{{ define "content" }}
+<h2>Create a post</h2>
+{{ if .Error }}<p class="error">{{ .Error }}</p>{{ end }}
+<form method="POST" action="/posts/new">
+  <label>Title</label>
+  <input name="title" type="text" required>
+
+  <label>Body</label>
+  <textarea name="body" rows="6" required></textarea>
+
+  <div>
+    <p>Categories (choose one or more)</p>
+    {{ range .Categories }}
+      <label>
+        <input type="checkbox" name="categories" value="{{ .ID }}">
+        {{ .Name }}
+      </label><br>
+    {{ end }}
+  </div>
+
+  <button type="submit">Publish</button>
+</form>
+{{ end }}
