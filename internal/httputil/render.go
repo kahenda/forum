@@ -17,7 +17,7 @@ func RenderTemplate(w http.ResponseWriter, page string, data interface{}) {
 		return
 	}
 
-	if err := tmpl.ExecuteTemplate(w, "base", data); err != nil {
+	if err := tmpl.ExecuteTemplate(w, "base.html", data); err != nil {
 		InternalError(w, "failed to render template: "+err.Error())
 	}
 }
