@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"log"
+	"net/mail"
 
 	"github.com/kahenda/forum/internal/httputil"
 	"github.com/kahenda/forum/internal/models"
@@ -42,9 +44,30 @@ func Register(db *sql.DB) http.HandlerFunc {
 				return
 			}
 
+			if _, err := mail.ParseAddress(email); err != nil {
+				httputil.RenderTemplate(w, "register.html", AuthPageData{
+					Error: "Please enter a valid email address.",
+				})
+				return
+			}
+
+			if len(username) < 3 {
+				httputil.RenderTemplate(w, "register.html", AuthPageData{
+					Error: "Username must be at least 3 characters.",
+				})
+				return
+			}
+
+			if len(password) < 8 {
+				httputil.RenderTemplate(w, "register.html", AuthPageData{
+					Error: "Password must be at least 8 characters.",
+				})
+			}
+
 			exists, err := emailOrUsernameExists(db, email, username)
 			if err != nil {
-				httputil.InternalError(w, err.Error())
+				log.Println(err)
+				httputil.InternalError(w, "Internal Server Error")
 				return
 			}
 
@@ -57,7 +80,8 @@ func Register(db *sql.DB) http.HandlerFunc {
 
 			hash, err := HashPassword(password)
 			if err != nil {
-				httputil.InternalError(w, err.Error())
+				log.Println(err)
+				httputil.InternalError(w, "Internal Server Error")
 				return
 			}
 
@@ -67,7 +91,8 @@ func Register(db *sql.DB) http.HandlerFunc {
 			`, email, username, hash)
 
 			if err != nil {
-				httputil.InternalError(w, err.Error())
+				log.Println(err)
+				httputil.InternalError(w, "Internal Server Error")
 				return
 			}
 
@@ -117,7 +142,8 @@ func Login(db *sql.DB) http.HandlerFunc {
 					return
 				}
 
-				httputil.InternalError(w, err.Error())
+				log.Println(err)
+				httputil.InternalError(w, "Internal Server Error")
 				return
 			}
 
@@ -130,7 +156,8 @@ func Login(db *sql.DB) http.HandlerFunc {
 
 			token, err := CreateSession(db, user.ID)
 			if err != nil {
-				httputil.InternalError(w, err.Error())
+				log.Println(err)
+				httputil.InternalError(w, "Internal Server Error")
 				return
 			}
 
@@ -139,6 +166,8 @@ func Login(db *sql.DB) http.HandlerFunc {
 				Value:    token,
 				Path:     "/",
 				HttpOnly: true,
+				SameSite: http.SameSiteLaxMode,
+				Secure:   false,
 				Expires:  time.Now().Add(SessionDuration),
 			})
 
@@ -168,6 +197,8 @@ func Logout(db *sql.DB) http.HandlerFunc {
 			Value:    "",
 			Path:     "/",
 			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Secure:   false,
 			MaxAge:   -1,
 			Expires:  time.Unix(0, 0),
 		})

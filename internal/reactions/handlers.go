@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/kahenda/forum/internal/auth"
+	"github.com/kahenda/forum/internal/httputil"
 	"github.com/kahenda/forum/internal/models"
 )
 
@@ -12,62 +14,79 @@ type Handler struct {
 }
 
 func NewHandler(repo *Repository) *Handler {
-	return &Handler{repo: repo}
+	return &Handler{
+		repo: repo,
+	}
 }
 
-// HandleToggleReaction handles processing vote button clicks for posts and comments.
+// HandleToggleReaction toggles a like/dislike on a post or comment.
+// Authentication is already enforced by auth.RequireAuth.
 func (h *Handler) HandleToggleReaction(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		httputil.MethodNotAllowed(w, "method not allowed")
 		return
 	}
 
-	// 1. Ensure user is authenticated
-	userID, ok := r.Context().Value("userID").(int)
-	if !ok || userID <= 0 {
-		http.Error(w, "Unauthorized: You must be logged in to react.", http.StatusUnauthorized)
+	userID, ok := auth.CurrentUserID(r)
+	if !ok {
+		httputil.Unauthorized(w, "please log in")
 		return
 	}
 
-	// 2. Parse form values
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad Request", http.StatusBadRequest)
+		httputil.BadRequest(w, "invalid form submission")
 		return
 	}
 
-	targetType := r.FormValue("target_type") // Expects "post" or "comment"
+	targetType := r.FormValue("target_type")
 	targetIDStr := r.FormValue("target_id")
-	reactionTypeStr := r.FormValue("type") // Expects "1" (Like) or "-1" (Dislike)
+	valueStr := r.FormValue("value")
 
-	// 3. Validation
-	if targetType != "post" && targetType != "comment" {
-		http.Error(w, "Bad Request: Invalid target type.", http.StatusBadRequest)
+	// Validate target type.
+	switch targetType {
+	case "post", "comment":
+		// valid
+	default:
+		httputil.BadRequest(w, "invalid target type")
 		return
 	}
 
 	targetID, err := strconv.Atoi(targetIDStr)
 	if err != nil || targetID <= 0 {
-		http.Error(w, "Bad Request: Invalid target ID.", http.StatusBadRequest)
+		httputil.BadRequest(w, "invalid target ID")
 		return
 	}
 
-	reactionValue, err := strconv.Atoi(reactionTypeStr)
-	if err != nil || (reactionValue != 1 && reactionValue != -1) {
-		http.Error(w, "Bad Request: Invalid reaction type.", http.StatusBadRequest)
-		return
-	}
-
-	// 4. Fire the upsert transaction logic
-	err = h.repo.ToggleReaction(userID, targetType, targetID, models.ReactionType(reactionValue))
+	value, err := strconv.Atoi(valueStr)
 	if err != nil {
-		http.Error(w, "Internal Server Error: Failed to register reaction.", http.StatusInternalServerError)
+		httputil.BadRequest(w, "invalid reaction value")
 		return
 	}
 
-	// 5. Send user right back to the page they came from (index, profile, or single post view)
-	referer := r.Referer()
-	if referer == "" {
-		referer = "/" // Safe fallback to homepage if referer header is stripped
+	if value != 1 && value != -1 {
+		httputil.BadRequest(w, "reaction must be 1 or -1")
+		return
 	}
-	http.Redirect(w, r, referer, http.StatusSeeOther)
+
+	if err := h.repo.ToggleReaction(
+		int(userID),
+		targetType,
+		targetID,
+		models.ReactionType(value),
+	); err != nil {
+		httputil.InternalError(w, "failed to update reaction")
+		return
+	}
+
+	// Return the user to the page they came from.
+	redirect := r.Referer()
+	if redirect == "" {
+		if targetType == "post" {
+			redirect = "/post/view?id=" + strconv.Itoa(targetID)
+		} else {
+			redirect = "/"
+		}
+	}
+
+	http.Redirect(w, r, redirect, http.StatusSeeOther)
 }

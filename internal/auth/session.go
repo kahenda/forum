@@ -20,13 +20,29 @@ func CreateSession(db *sql.DB, userID int64) (string, error) {
 	token := uuid.NewString()
 	expiresAt := time.Now().Add(SessionDuration)
 
-	query := `
-		INSERT INTO sessions (id, user_id, expires_at)
-		VALUES (?, ?, ?)
-	`
-
-	_, err := db.Exec(query, token, userID, expiresAt)
+	tx, err := db.Begin()
 	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+
+	// Remove any existing sessions for this user.
+	if _, err := tx.Exec(`
+		DELETE FROM sessions
+		WHERE user_id = ?
+	`, userID); err != nil {
+		return "", err
+	}
+
+	// Create a new session.
+	if _, err := tx.Exec(`
+		INSERT INTO sessions(id, user_id, expires_at)
+		VALUES(?,?,?)
+	`, token, userID, expiresAt); err != nil {
+		return "", err
+	}
+
+	if err := tx.Commit(); err != nil {
 		return "", err
 	}
 
