@@ -33,7 +33,7 @@ func TestToggleReactionStates(t *testing.T) {
 		t.Fatalf("failed to create schema: %v", err)
 	}
 
-	repo := reaction.NewRepository(db)
+	repo := reactions.NewRepository(db)
 	
 	userID := 10
 	targetID := 99
