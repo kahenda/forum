@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"forum/internal/models"
+	"github.com/kahenda/forum/internal/models"
 
 	_ "github.com/mattn/go-sqlite3" // Ensure your sqlite driver is imported
 )

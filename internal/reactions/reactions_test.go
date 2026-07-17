@@ -1,4 +1,15 @@
-// ... Keep your 4 existing tests right here ...
+package reactions_test
+
+import (
+	"database/sql"
+	"testing"
+
+	"github.com/kahenda/forum/internal/models"   
+	"github.com/kahenda/forum/internal/reactions"
+
+	_ "github.com/mattn/go-sqlite3"
+)
+
 
 func TestToggleReactionStates(t *testing.T) {
 	// Setup localized in-memory test database for reactions
@@ -18,9 +29,12 @@ func TestToggleReactionStates(t *testing.T) {
 		UNIQUE(user_id, target_type, target_id)
 	);
 	`
-	db.Exec(schema)
-	repo := NewRepository(db)
+	if _, err := db.Exec(schema); err != nil {
+		t.Fatalf("failed to create schema: %v", err)
+	}
 
+	repo := reaction.NewRepository(db)
+	
 	userID := 10
 	targetID := 99
 	targetType := "post"
@@ -32,6 +46,10 @@ func TestToggleReactionStates(t *testing.T) {
 	}
 
 	likes, _, _ := repo.GetCounts(targetType, targetID)
+	if err != nil {
+		t.Fatalf("failed getting counts: %v", err)
+	}
+
 	if likes != 1 {
 		t.Errorf("expected 1 like, got %d", likes)
 	}
@@ -43,18 +61,28 @@ func TestToggleReactionStates(t *testing.T) {
 	}
 
 	likes, _, _ = repo.GetCounts(targetType, targetID)
+	if err != nil {
+		t.Fatalf("failed getting counts: %v", err)
+	}
 	if likes != 0 {
 		t.Errorf("expected reaction to toggle off down to 0, got %d", likes)
 	}
 
 	// State 3: Re-insert a Like, then click Dislike -> Expect UPDATE (Switch state)
-	repo.ToggleReaction(userID, targetType, targetID, models.Like) // back to like
+	if err := repo.ToggleReaction(userID, targetType, targetID, models.Like); err != nil {
+		t.Fatalf("failed re-insert like: %v",err)
+	} 
+
 	err = repo.ToggleReaction(userID, targetType, targetID, models.Dislike) // switch to dislike
 	if err != nil {
 		t.Fatalf("failed vote switch: %v", err)
 	}
 
-	likes, dislikes, _ := repo.GetCounts(targetType, targetID)
+	likes, dislikes, err := repo.GetCounts(targetType, targetID)
+	if err != nil {
+		t.Fatalf("failed getting counts: %v", err)
+	}
+	
 	if likes != 0 || dislikes != 1 {
 		t.Errorf("expected vote to flip entirely to 0 likes and 1 dislike. Got likes: %d, dislikes: %d", likes, dislikes)
 	}
