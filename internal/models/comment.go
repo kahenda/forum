@@ -9,4 +9,6 @@ type Comment struct {
 	Content    string    `json:"content"`
 	CreatedAt  time.Time `json:"created_at"`
 	AuthorName string    `json:"author_name"`
+	Likes      int       `json:"likes"`
+	Dislikes   int       `json:"dislikes"`
 }

@@ -7,6 +7,7 @@ import (
     "strings"
 
     "github.com/kahenda/forum/internal/auth"
+    "github.com/kahenda/forum/internal/comments"
     "github.com/kahenda/forum/internal/httputil"
     "github.com/kahenda/forum/internal/models"
 )
@@ -98,7 +99,14 @@ func (h *Handler) ViewPostHandler(w http.ResponseWriter, r *http.Request) {
 
     data := map[string]interface{}{
         "Post":     post,
-        "Comments": []models.Comment{},
+        "Comments": func() []models.Comment {
+            commentRepo := comments.NewRepository(h.db)
+            list, err := commentRepo.GetByPostID(postID)
+            if err != nil {
+                return []models.Comment{}
+            }
+            return list
+        }(),
         "IsAuth":   auth.IsAuthenticated(r),
     }
 
