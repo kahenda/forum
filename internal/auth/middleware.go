@@ -53,3 +53,26 @@ func IsAuthenticated(r *http.Request) bool {
 	_, ok := CurrentUserID(r)
 	return ok
 }
+
+// OptionalAuth attaches the authenticated user's ID to the context if a
+// valid session exists, but never blocks the request — used on public
+// pages that behave differently for logged-in vs anonymous visitors.
+func OptionalAuth(db *sql.DB, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cookie, err := r.Cookie(CookieName)
+		if err != nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		userID, err := GetUserIDFromSession(db, cookie.Value)
+		if err != nil {
+			// Invalid/expired session — just proceed as anonymous, don't block.
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		ctx := context.WithValue(r.Context(), userIDKey, userID)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}

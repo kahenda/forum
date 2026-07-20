@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kahenda/forum/internal/auth"
 	"github.com/kahenda/forum/internal/httputil"
 	"github.com/kahenda/forum/internal/models"
 )
@@ -40,7 +41,7 @@ func (h *Handler) ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	data := map[string]interface{}{
 		"Posts":      posts,
 		"Categories": categories,
-		"User":       nil, // TODO: auth
+		"IsAuth":     auth.IsAuthenticated(r),
 	}
 	httputil.RenderTemplate(w, "index.html", data)
 }
@@ -52,8 +53,7 @@ func (h *Handler) ViewPostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	idStr := strings.TrimPrefix(r.URL.Path, "/post/")
-	idStr = strings.Trim(idStr, "/")
+	idStr := r.URL.Query().Get("id")
 	postID, err := strconv.Atoi(idStr)
 	if err != nil || postID <= 0 {
 		httputil.BadRequest(w, "invalid post ID")
@@ -69,7 +69,7 @@ func (h *Handler) ViewPostHandler(w http.ResponseWriter, r *http.Request) {
 	data := map[string]interface{}{
 		"Post":     post,
 		"Comments": nil, // TODO: comments
-		"User":     nil, // TODO: auth
+		"IsAuth":   auth.IsAuthenticated(r),
 	}
 	httputil.RenderTemplate(w, "post.html", data)
 }
@@ -85,13 +85,16 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		data := map[string]interface{}{
 			"Categories": categories,
-			"User":       nil, // TODO: auth
+			"IsAuth":     auth.IsAuthenticated(r),
 		}
 		httputil.RenderTemplate(w, "create_post.html", data)
 
 	case http.MethodPost:
-		// TODO: replace with real auth
-		userID := 1 // placeholder
+		userID, ok := auth.CurrentUserID(r)
+		if !ok {
+			httputil.Unauthorized(w, "you must be logged in to create a post")
+			return
+		}
 
 		if err := r.ParseForm(); err != nil {
 			httputil.BadRequest(w, "Failed to parse form: "+err.Error())
@@ -121,7 +124,7 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		post := &models.Post{
 			Title:    title,
 			Content:  content,
-			AuthorID: userID,
+			AuthorID: int(userID),
 		}
 
 		postID, err := h.repo.CreatePost(post, catIDs)
@@ -130,7 +133,7 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		http.Redirect(w, r, "/post/"+strconv.Itoa(postID), http.StatusSeeOther)
+		http.Redirect(w, r, "/post/view?id="+strconv.Itoa(postID), http.StatusSeeOther)
 
 	default:
 		httputil.MethodNotAllowed(w, "method not allowed")
