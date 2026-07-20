@@ -8,6 +8,7 @@ import (
 	"github.com/kahenda/forum/internal/comments"
 	"github.com/kahenda/forum/internal/config"
 	"github.com/kahenda/forum/internal/database"
+	"github.com/kahenda/forum/internal/filters"
 	"github.com/kahenda/forum/internal/posts"
 	"github.com/kahenda/forum/internal/reactions"
 )
@@ -39,8 +40,10 @@ func main() {
 	// --- Posts routes (Person 3) ---
 	postRepo := posts.NewPostRepository(db)
 	postsHandler := posts.NewHandler(postRepo, db)
-	mux.HandleFunc("/", postsHandler.ListPostsHandler)
-	mux.HandleFunc("/post/view", postsHandler.ViewPostHandler)
+	// Wrapped in OptionalAuth so IsAuth is correctly set for logged-in users
+	// on pages anyone (registered or not) can view.
+	mux.Handle("/", auth.OptionalAuth(db, http.HandlerFunc(postsHandler.ListPostsHandler)))
+	mux.Handle("/post/view", auth.OptionalAuth(db, http.HandlerFunc(postsHandler.ViewPostHandler)))
 	mux.Handle("/post/create", auth.RequireAuth(db, http.HandlerFunc(postsHandler.CreatePostHandler)))
 
 	// --- Comments routes (Person 4) ---
@@ -53,7 +56,9 @@ func main() {
 	reactionsHandler := reactions.NewHandler(reactionRepo)
 	mux.Handle("/react", auth.RequireAuth(db, http.HandlerFunc(reactionsHandler.HandleToggleReaction)))
 
-	// --- Filters routes (Person 5) --- not yet available, add once pushed
+	// --- Filters routes (Person 5) ---
+	filtersHandler := filters.NewHandler(postRepo, db)
+	mux.Handle("/filters", auth.OptionalAuth(db, http.HandlerFunc(filtersHandler.HandleFilters)))
 
 	log.Printf("forum server starting on :%s", cfg.Port)
 	if err := http.ListenAndServe(":"+cfg.Port, mux); err != nil {
