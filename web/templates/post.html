@@ -1,57 +1,237 @@
 {{ define "content" }}
-<h2>{{ .Post.Title }}</h2>
-<div>By user #{{ .Post.UserID }} • {{ .Post.CreatedAt }}</div>
 
-<div>Categories:
-  {{ range .Post.Categories }}<span class="cat">{{ . }}</span>{{ end }}
+<h2>{{ .Post.Title }}</h2>
+
+<div class="post-meta">
+    <strong>By:</strong> {{ .Post.Author }}
+    <br>
+    <small>{{ .Post.CreatedAt }}</small>
 </div>
 
-<div class="post-body">{{ .Post.Body }}</div>
+<div class="post-categories">
+    <strong>Categories:</strong>
 
-<h3>Reactions</h3>
-<div>👍 {{ .Post.Reactions.Likes }} 👎 {{ .Post.Reactions.Dislikes }}</div>
+    {{ if .Post.Categories }}
+        {{ range .Post.Categories }}
+            <span class="cat">{{ .Name }}</span>
+        {{ end }}
+    {{ else }}
+        <span>No categories</span>
+    {{ end }}
+</div>
+
+<hr>
+
+<div class="post-content">
+    {{ .Post.Content }}
+</div>
+
+<hr>
+
+<div class="post-reactions">
+
+    <strong>👍 {{ .Post.Likes }}</strong>
+
+    &nbsp;&nbsp;
+
+    <strong>👎 {{ .Post.Dislikes }}</strong>
+
+</div>
 
 {{ if .IsAuth }}
-  <form method="POST" action="/posts/{{ .Post.ID }}/like" style="display:inline">
-    <button type="submit">Like</button>
-  </form>
-  <form method="POST" action="/posts/{{ .Post.ID }}/dislike" style="display:inline">
-    <button type="submit">Dislike</button>
-  </form>
+
+<hr>
+
+<form method="POST" action="/react" style="display:inline;">
+
+    <input
+        type="hidden"
+        name="target_type"
+        value="post">
+
+    <input
+        type="hidden"
+        name="target_id"
+        value="{{ .Post.ID }}">
+
+    <input
+        type="hidden"
+        name="value"
+        value="1">
+
+    <button type="submit">
+        👍 Like
+    </button>
+
+</form>
+
+<form method="POST" action="/react" style="display:inline;">
+
+    <input
+        type="hidden"
+        name="target_type"
+        value="post">
+
+    <input
+        type="hidden"
+        name="target_id"
+        value="{{ .Post.ID }}">
+
+    <input
+        type="hidden"
+        name="value"
+        value="-1">
+
+    <button type="submit">
+        👎 Dislike
+    </button>
+
+</form>
+
 {{ end }}
 
 <hr>
 
 <h3>Comments</h3>
+
+{{ if .Comments }}
+
 <ul>
+
 {{ range .Comments }}
-  <li>
-    <div>{{ .Body }}</div>
-    <div>By user #{{ .UserID }} • {{ .CreatedAt }}</div>
-    <div>👍 {{ .Reactions.Likes }} 👎 {{ .Reactions.Dislikes }}</div>
+
+<li>
+
+    <p>{{ .Content }}</p>
+
+    <small>
+
+        <strong>{{ .AuthorName }}</strong>
+
+        •
+
+        {{ .CreatedAt }}
+
+    </small>
+
+    <br><br>
+
+    <strong>👍 {{ .Likes }}</strong>
+
+    &nbsp;
+
+    <strong>👎 {{ .Dislikes }}</strong>
 
     {{ if $.IsAuth }}
-      <form method="POST" action="/comments/{{ .ID }}/like" style="display:inline">
-        <button type="submit">Like</button>
-      </form>
-      <form method="POST" action="/comments/{{ .ID }}/dislike" style="display:inline">
-        <button type="submit">Dislike</button>
-      </form>
+
+    <br><br>
+
+    <form method="POST" action="/react" style="display:inline;">
+
+        <input
+            type="hidden"
+            name="target_type"
+            value="comment">
+
+        <input
+            type="hidden"
+            name="target_id"
+            value="{{ .ID }}">
+
+        <input
+            type="hidden"
+            name="value"
+            value="1">
+
+        <button type="submit">
+            👍 Like
+        </button>
+
+    </form>
+
+    <form method="POST" action="/react" style="display:inline;">
+
+        <input
+            type="hidden"
+            name="target_type"
+            value="comment">
+
+        <input
+            type="hidden"
+            name="target_id"
+            value="{{ .ID }}">
+
+        <input
+            type="hidden"
+            name="value"
+            value="-1">
+
+        <button type="submit">
+            👎 Dislike
+        </button>
+
+    </form>
+
     {{ end }}
-  </li>
-{{ else }}
-  <li>No comments yet</li>
+
+</li>
+
+<hr>
+
 {{ end }}
+
 </ul>
 
-{{ if .IsAuth }}
-  <h3>Add comment</h3>
-  {{ if .CommentError }}<p class="error">{{ .CommentError }}</p>{{ end }}
-  <form method="POST" action="/posts/{{ .Post.ID }}/comment">
-    <textarea name="body" rows="4" required></textarea><br>
-    <button type="submit">Send</button>
-  </form>
 {{ else }}
-  <p><a href="/login">Login</a> to comment</p>
+
+<p>No comments yet.</p>
+
 {{ end }}
+
+{{ if .IsAuth }}
+
+<hr>
+
+<h3>Add Comment</h3>
+
+{{ if .CommentError }}
+
+<p class="error">
+    {{ .CommentError }}
+</p>
+
+{{ end }}
+
+<form method="POST" action="/comment/create">
+
+    <input
+        type="hidden"
+        name="post_id"
+        value="{{ .Post.ID }}">
+
+    <textarea
+        name="content"
+        rows="5"
+        required></textarea>
+
+    <br><br>
+
+    <button type="submit">
+        Post Comment
+    </button>
+
+</form>
+
+{{ else }}
+
+<p>
+
+<a href="/login">Login</a>
+
+to comment.
+
+</p>
+
+{{ end }}
+
 {{ end }}

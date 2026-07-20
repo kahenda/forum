@@ -1,23 +1,92 @@
 {{ define "content" }}
-<h2>Create a post</h2>
-{{ if .Error }}<p class="error">{{ .Error }}</p>{{ end }}
+
+<h2>Create a New Post</h2>
+
+{{ if .Error }}
+<p class="error">{{ .Error }}</p>
+{{ end }}
+
 <form method="POST" action="/post/create">
-  <label>title</label>
-  <input name="title" type="text" required>
 
-  <label>content</label>
-  <textarea name="content" rows="6" required></textarea>
+    <div class="form-group">
 
-  <div>
-    <p>Categories (choose one or more)</p>
-    {{ range .Categories }}
-      <label>
-        <input type="checkbox" name="categories" value="{{ .ID }}">
-        {{ .Name }}
-      </label><br>
-    {{ end }}
-  </div>
+        <label for="title"><strong>Title</strong></label>
 
-  <button type="submit">Publish</button>
+        <input
+            id="title"
+            name="title"
+            type="text"
+            maxlength="120"
+            placeholder="Enter a descriptive title"
+            value="{{ .Title }}"
+            required>
+
+    </div>
+
+    <br>
+
+    <div class="form-group">
+
+        <label for="content"><strong>Content</strong></label>
+
+        <textarea
+            id="content"
+            name="content"
+            rows="8"
+            maxlength="10000"
+            placeholder="Write your post here..."
+            required>{{ .Content }}</textarea>
+
+    </div>
+
+    <br>
+
+    <div class="form-group">
+
+        <strong>Categories</strong>
+
+        <p><small>Select one or more categories.</small></p>
+
+        {{ range .Categories }}
+
+        <label>
+
+            <input
+                type="checkbox"
+                name="categories"
+                value="{{ .ID }}"
+
+                {{ if $.SelectedCategories }}
+                    {{ range $.SelectedCategories }}
+                        {{ if eq . $.ID }}checked{{ end }}
+                    {{ end }}
+                {{ end }}
+            >
+
+            {{ .Name }}
+
+        </label>
+
+        <br>
+
+        {{ end }}
+
+    </div>
+
+    <br>
+
+    <button type="submit">
+        Publish Post
+    </button>
+
+    &nbsp;
+
+    <a href="/">
+        <button type="button">
+            Cancel
+        </button>
+    </a>
+
 </form>
+
 {{ end }}

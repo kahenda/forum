@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kahenda/forum/internal/auth"
+	"github.com/kahenda/forum/internal/httputil"
 	"github.com/kahenda/forum/internal/models"
 )
 
@@ -13,57 +15,65 @@ type Handler struct {
 }
 
 func NewHandler(repo *Repository) *Handler {
-	return &Handler{repo: repo}
+	return &Handler{
+		repo: repo,
+	}
 }
 
-// HandleCreateComment processes form submissions for new comments.
+// HandleCreateComment creates a new comment.
+// Authentication is already enforced by auth.RequireAuth.
 func (h *Handler) HandleCreateComment(w http.ResponseWriter, r *http.Request) {
+
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		httputil.MethodNotAllowed(w, "method not allowed")
 		return
 	}
 
-	// 1. Get the authenticated User ID from context (Set by your team's auth middleware)
-	// Change "userID" to match whatever key your team uses in auth/middleware.go
-	userID, ok := r.Context().Value("userID").(int)
-	if !ok || userID <= 0 {
-		http.Error(w, "Unauthorized: You must be logged in to comment.", http.StatusUnauthorized)
+	userID, ok := auth.CurrentUserID(r)
+	if !ok {
+		httputil.Unauthorized(w, "please log in")
 		return
 	}
 
-	// 2. Parse the form fields
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad Request: Failed to parse form.", http.StatusBadRequest)
+		httputil.BadRequest(w, "invalid form submission")
 		return
 	}
 
 	postIDStr := r.FormValue("post_id")
 	content := strings.TrimSpace(r.FormValue("content"))
 
-	// 3. Validate user input
 	postID, err := strconv.Atoi(postIDStr)
 	if err != nil || postID <= 0 {
-		http.Error(w, "Bad Request: Invalid post ID.", http.StatusBadRequest)
+		httputil.BadRequest(w, "invalid post ID")
 		return
 	}
 
 	if content == "" {
-		http.Error(w, "Bad Request: Comment content cannot be empty.", http.StatusBadRequest)
+		httputil.BadRequest(w, "comment cannot be empty")
 		return
 	}
 
-	// 4. Build the model and save it to the database
+	if len(content) > 5000 {
+		httputil.BadRequest(w, "comment is too long")
+		return
+	}
+
 	comment := &models.Comment{
 		PostID:  int64(postID),
-		UserID:  int64(userID),
+		UserID:  userID,
 		Content: content,
 	}
 
 	if err := h.repo.Create(comment); err != nil {
-		http.Error(w, "Internal Server Error: Failed to save comment.", http.StatusInternalServerError)
+		httputil.InternalError(w, "failed to save comment")
 		return
 	}
 
-	// 5. Redirect back to the single post page to view the new comment
-	http.Redirect(w, r, "/post?id="+postIDStr, http.StatusSeeOther)
+	http.Redirect(
+		w,
+		r,
+		"/post/view?id="+strconv.Itoa(postID),
+		http.StatusSeeOther,
+	)
 }

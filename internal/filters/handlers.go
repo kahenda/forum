@@ -1,94 +1,116 @@
 package filters
 
 import (
-	"net/http"
-	"strconv"
-  "database/sql"
+    "database/sql"
+    "net/http"
+    "strconv"
 
-	"github.com/kahenda/forum/internal/auth"
-	"github.com/kahenda/forum/internal/httputil"
-	"github.com/kahenda/forum/internal/models"
-	"github.com/kahenda/forum/internal/posts"
+    "github.com/kahenda/forum/internal/auth"
+    "github.com/kahenda/forum/internal/httputil"
+    "github.com/kahenda/forum/internal/models"
+    "github.com/kahenda/forum/internal/posts"
 )
 
 type Handler struct {
-	postRepo *posts.PostRepository
-	db       *sql.DB
+    repo *posts.PostRepository
+    db   *sql.DB
 }
 
-func NewHandler(postRepo *posts.PostRepository, db *sql.DB) *Handler {
-	return &Handler{postRepo: postRepo, db: db}
+func NewHandler(repo *posts.PostRepository, db *sql.DB) *Handler {
+    return &Handler{
+        repo: repo,
+        db:   db,
+    }
 }
 
-// HandleFilters supports:
-// GET /filters?mode=all
-// GET /filters?mode=my-posts   (registered users only)
-// GET /filters?mode=liked      (registered users only)
-// GET /filters?mode=category&category_id=123
+// HandleFilters handles filtering posts by:
+//   - all
+//   - category
+//   - my-posts
+//   - liked
+//
+// Routes:
+//   GET /filters?mode=all
+//   GET /filters?mode=category&category_id=1
+//   GET /filters?mode=my-posts
+//   GET /filters?mode=liked
 func (h *Handler) HandleFilters(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		httputil.MethodNotAllowed(w, "method not allowed")
-		return
-	}
+    if r.Method != http.MethodGet {
+        httputil.MethodNotAllowed(w, "method not allowed")
+        return
+    }
 
-	mode := r.URL.Query().Get("mode")
-	if mode == "" {
-		mode = "all"
-	}
+    mode := r.URL.Query().Get("mode")
+    if mode == "" {
+        mode = "all"
+    }
 
-	userID, isAuth := auth.CurrentUserID(r)
+    var (
+        postList   []models.Post
+        err        error
+        categoryID int
+    )
 
-	var postList []models.Post
-	var err error
+    switch mode {
 
-	switch mode {
-	case "all":
-		postList, err = h.postRepo.GetPosts()
+    case "all":
+        postList, err = h.repo.GetPosts()
 
-	case "my-posts":
-		if !isAuth {
-			httputil.Unauthorized(w, "login required to view your posts")
-			return
-		}
-		postList, err = h.postRepo.GetPostsByAuthor(int(userID))
+    case "category":
+        raw := r.URL.Query().Get("category_id")
+        if raw == "" {
+            httputil.BadRequest(w, "category_id is required")
+            return
+        }
 
-	case "liked":
-		if !isAuth {
-			httputil.Unauthorized(w, "login required to view liked posts")
-			return
-		}
-		postList, err = h.postRepo.GetPostsLikedByUser(int(userID))
+        categoryID, err = strconv.Atoi(raw)
+        if err != nil || categoryID <= 0 {
+            httputil.BadRequest(w, "invalid category_id")
+            return
+        }
 
-	case "category":
-		catIDStr := r.URL.Query().Get("category_id")
-		catID, convErr := strconv.Atoi(catIDStr)
-		if convErr != nil || catID <= 0 {
-			httputil.BadRequest(w, "invalid or missing category_id")
-			return
-		}
-		postList, err = h.postRepo.GetPostsByCategory(catID)
+        postList, err = h.repo.GetPostsByCategory(categoryID)
 
-	default:
-		httputil.BadRequest(w, "invalid filter mode")
-		return
-	}
+    case "my-posts":
+        userID, ok := auth.CurrentUserID(r)
+        if !ok {
+            httputil.Forbidden(w, "login required")
+            return
+        }
 
-	if err != nil {
-		httputil.InternalError(w, "failed to load posts: "+err.Error())
-		return
-	}
+        postList, err = h.repo.GetPostsByAuthor(int(userID))
 
-	categories, err := posts.GetCategories(h.db)
-	if err != nil {
-		categories = []models.Category{}
-	}
+    case "liked":
+        userID, ok := auth.CurrentUserID(r)
+        if !ok {
+            httputil.Forbidden(w, "login required")
+            return
+        }
 
-	data := map[string]interface{}{
-		"Posts":      postList,
-		"Categories": categories,
-		"ActiveMode": mode,
-		"IsAuth":     isAuth,
-	}
+        postList, err = h.repo.GetPostsLikedByUser(int(userID))
 
-	httputil.RenderTemplate(w, "index.html", data)
+    default:
+        httputil.BadRequest(w, "invalid filter mode")
+        return
+    }
+
+    if err != nil {
+        httputil.InternalError(w, err.Error())
+        return
+    }
+
+    categories, err := posts.GetCategories(h.db)
+    if err != nil {
+        categories = []models.Category{}
+    }
+
+    data := map[string]interface{}{
+        "Posts":          postList,
+        "Categories":     categories,
+        "FilterMode":     mode,
+        "CategoryID":     categoryID,
+        "Authenticated":  auth.IsAuthenticated(r),
+    }
+
+    httputil.RenderTemplate(w, "index.html", data)
 }

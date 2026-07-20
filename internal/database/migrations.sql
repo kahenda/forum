@@ -58,3 +58,34 @@ CREATE TABLE IF NOT EXISTS reactions (
 INSERT OR IGNORE INTO categories (name) VALUES ('General');
 INSERT OR IGNORE INTO categories (name) VALUES ('Tech');
 INSERT OR IGNORE INTO categories (name) VALUES ('Off-Topic');
+
+-- -----------------------------------------------------
+-- Performance Indexes
+-- -----------------------------------------------------
+
+CREATE INDEX IF NOT EXISTS idx_sessions_user
+ON sessions(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_posts_user
+ON posts(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_posts_created
+ON posts(created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_post_categories_post
+ON post_categories(post_id);
+
+CREATE INDEX IF NOT EXISTS idx_post_categories_category
+ON post_categories(category_id);
+
+CREATE INDEX IF NOT EXISTS idx_comments_post
+ON comments(post_id);
+
+CREATE INDEX IF NOT EXISTS idx_comments_user
+ON comments(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_reactions_lookup
+ON reactions(target_type, target_id);
+
+CREATE INDEX IF NOT EXISTS idx_reactions_user
+ON reactions(user_id);

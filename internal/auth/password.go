@@ -2,11 +2,16 @@ package auth
 
 import "golang.org/x/crypto/bcrypt"
 
+const (
+	MinPasswordLength = 8
+	HashCost = bcrypt.DefaultCost
+)
+
 // HashPassword hashes a plain-text password using bcrypt.
 func HashPassword(password string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword(
 		[]byte(password),
-		bcrypt.DefaultCost,
+		HashCost,
 	)
 	if err != nil {
 		return "", err
