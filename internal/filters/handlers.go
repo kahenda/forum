@@ -41,6 +41,9 @@ func (h *Handler) HandleFilters(w http.ResponseWriter, r *http.Request) {
     }
 
     mode := r.URL.Query().Get("mode")
+    if catRaw := r.URL.Query().Get("category_id"); catRaw != "" {
+        mode = "category"
+    }
     if mode == "" {
         mode = "all"
     }
