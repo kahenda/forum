@@ -4,6 +4,7 @@ import (
     "database/sql"
     "net/http"
     "strconv"
+    "strings"
 
     "github.com/kahenda/forum/internal/auth"
     "github.com/kahenda/forum/internal/httputil"
@@ -40,7 +41,14 @@ func (h *Handler) HandleFilters(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    mode := r.URL.Query().Get("mode")
+    filterParam := r.URL.Query().Get("filter")
+    mode := filterParam
+    categoryFromFilter := 0
+    if strings.HasPrefix(filterParam, "category:") {
+        mode = "category"
+        idStr := strings.TrimPrefix(filterParam, "category:")
+        categoryFromFilter, _ = strconv.Atoi(idStr)
+    }
     if mode == "" {
         mode = "all"
     }
@@ -55,20 +63,12 @@ func (h *Handler) HandleFilters(w http.ResponseWriter, r *http.Request) {
 
     case "all":
         postList, err = h.repo.GetPosts()
-
     case "category":
-        raw := r.URL.Query().Get("category_id")
-        if raw == "" {
-            httputil.BadRequest(w, "category_id is required")
+        if categoryFromFilter <= 0 {
+            httputil.BadRequest(w, "invalid category filter")
             return
         }
-
-        categoryID, err = strconv.Atoi(raw)
-        if err != nil || categoryID <= 0 {
-            httputil.BadRequest(w, "invalid category_id")
-            return
-        }
-
+        categoryID = categoryFromFilter
         postList, err = h.repo.GetPostsByCategory(categoryID)
 
     case "my-posts":
