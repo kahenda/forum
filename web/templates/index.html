@@ -12,34 +12,17 @@
 
 <!-- Filters -->
 <form method="GET" action="/filters" style="margin-bottom:20px;">
-
-    <select name="mode">
-
+    <select name="filter">
         <option value="all">All Posts</option>
-
         {{ if .IsAuth }}
         <option value="my-posts">My Posts</option>
         <option value="liked">Liked Posts</option>
         {{ end }}
-
-        <option value="category">Category</option>
-
-    </select>
-
-    <select name="category_id">
-
-        <option value="">All Categories</option>
-
         {{ range .Categories }}
-            <option value="{{ .ID }}">{{ .Name }}</option>
+        <option value="category:{{ .ID }}">{{ .Name }}</option>
         {{ end }}
-
     </select>
-
-    <button type="submit">
-        Filter
-    </button>
-
+    <button type="submit">Filter</button>
 </form>
 
 {{ if .Posts }}
