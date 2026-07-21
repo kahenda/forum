@@ -109,7 +109,7 @@ func (h *Handler) HandleFilters(w http.ResponseWriter, r *http.Request) {
         "Categories":     categories,
         "FilterMode":     mode,
         "CategoryID":     categoryID,
-        "Authenticated":  auth.IsAuthenticated(r),
+        "IsAuth":         auth.IsAuthenticated(r),
     }
 
     httputil.RenderTemplate(w, "index.html", data)
