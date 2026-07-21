@@ -4,9 +4,10 @@ import (
 	"database/sql"
 	"testing"
 
+	"github.com/kahenda/forum/internal/database"
 	"github.com/kahenda/forum/internal/models"
 
-	_ "github.com/mattn/go-sqlite3" // Ensure your sqlite driver is imported
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func setupTestDB(t *testing.T) *sql.DB {
@@ -15,21 +16,16 @@ func setupTestDB(t *testing.T) *sql.DB {
 		t.Fatalf("failed to open in-memory database: %v", err)
 	}
 
-	// Create bare minimum schema needed for testing comments
-	schema := `
-	CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT);
-	CREATE TABLE comments (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		post_id INTEGER,
-		user_id INTEGER,
-		content TEXT,
-		created_at DATETIME
-	);
-	INSERT INTO users (id, username) VALUES (1, 'Ochieng');
-	`
-	if _, err := db.Exec(schema); err != nil {
-		t.Fatalf("failed to seed test schema: %v", err)
+	// Run the real schema so this test can never drift out of sync
+	// with migrations.sql.
+	if err := database.Migrate(db); err != nil {
+		t.Fatalf("failed to run migrations: %v", err)
 	}
+
+	if _, err := db.Exec(`INSERT INTO users (id, username, email, password_hash) VALUES (1, 'Ochieng', 'ochieng@example.com', 'hash')`); err != nil {
+		t.Fatalf("failed to seed test user: %v", err)
+	}
+
 	return db
 }
 
@@ -39,7 +35,6 @@ func TestCommentLifecycle(t *testing.T) {
 
 	repo := NewRepository(db)
 
-	// Test 1: Creating a comment
 	newComment := &models.Comment{
 		PostID:  42,
 		UserID:  1,
@@ -55,7 +50,6 @@ func TestCommentLifecycle(t *testing.T) {
 		t.Error("expected comment ID to be populated by LastInsertId, got 0")
 	}
 
-	// Test 2: Retrieving comments by Post ID (tests the SQL JOIN logic)
 	commentsList, err := repo.GetByPostID(42)
 	if err != nil {
 		t.Errorf("expected no error during fetch, got: %v", err)
@@ -69,8 +63,11 @@ func TestCommentLifecycle(t *testing.T) {
 		t.Errorf("content mismatch: got %s", commentsList[0].Content)
 	}
 
-	// Verifies the JOIN statement successfully pulled the username
 	if commentsList[0].AuthorName != "Ochieng" {
 		t.Errorf("expected AuthorName to be 'Ochieng', got '%s'", commentsList[0].AuthorName)
+	}
+
+	if commentsList[0].Likes != 0 || commentsList[0].Dislikes != 0 {
+		t.Errorf("expected 0 likes/dislikes on a fresh comment, got %d/%d", commentsList[0].Likes, commentsList[0].Dislikes)
 	}
 }
