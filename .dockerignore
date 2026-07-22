@@ -1,0 +1,9 @@
+.git
+.gitignore
+README.md
+ROUTES.md
+data/
+*.db
+*.md
+.env
+.env.example
