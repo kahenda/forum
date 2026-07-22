@@ -80,9 +80,7 @@ func setupTestDB(t *testing.T) *sql.DB {
 		target_type TEXT NOT NULL CHECK (target_type IN ('post','comment')),
 		target_id INTEGER NOT NULL,
 		value INTEGER NOT NULL CHECK (value IN (1,-1)),
-		UNIQUE (user_id, target_type, target_id),docker bdocker build -t forum .
-docker run -d -p 8080:8080 -v $(pwd)/data:/app/data forumuild -t forum .
-docker run -d -p 8080:8080 -v $(pwd)/data:/app/data forum
+		UNIQUE (user_id, target_type, target_id),
 		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 	);
 	`
