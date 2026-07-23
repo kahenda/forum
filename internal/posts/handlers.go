@@ -52,6 +52,10 @@ func (h *Handler) renderCreatePost(
 
 // ListPostsHandler displays the forum home page.
 func (h *Handler) ListPostsHandler(w http.ResponseWriter, r *http.Request) {
+    if r.URL.Path != "/" {
+        httputil.NotFound(w, "page not found")
+        return
+    }
     if r.Method != http.MethodGet {
         httputil.MethodNotAllowed(w, "method not allowed")
         return
