@@ -6,23 +6,24 @@
     <link rel="stylesheet" href="/static/css/style.css">
   </head>
   <body>
-    <header>
-      <h1>Forum</h1>
-      <nav>
-        <a href="/">Home</a>
-        <a href="/filters">Filters</a>
-        {{ if .IsAuth }}
-          <a href="/post/create">Create post</a>
-          <form method="POST" action="/logout" style="display:inline">
-            <button type="submit">Logout</button>
-          </form>
-        {{ else }}
-          <a href="/login">Login</a>
-          <a href="/register">Register</a>
-        {{ end }}
-      </nav>
+    <header class="site-header">
+      <div class="container header-inner">
+        <h1 class="h1" style="margin:0; font-weight:800; text-transform:uppercase; letter-spacing:1px;">Forum</h1>
+        <nav>
+          <a class="btn" href="/">Home</a>
+          {{ if .IsAuth }}
+            <a class="btn primary" href="/post/create">Create post</a>
+            <form method="POST" action="/logout" style="display:inline">
+              <button class="btn danger" type="submit">Logout</button>
+            </form>
+          {{ else }}
+            <a class="btn" href="/login">Login</a>
+            <a class="btn primary" href="/register">Register</a>
+          {{ end }}
+        </nav>
+      </div>
     </header>
-    <main>
+    <main class="container">
       {{ template "content" . }}
     </main>
   </body>

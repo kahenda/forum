@@ -1,14 +1,5 @@
 {{ define "content" }}
-
 <h2>Latest Posts</h2>
-
-{{ if .IsAuth }}
-<p>
-    <a href="/post/create">
-        <button>Create New Post</button>
-    </a>
-</p>
-{{ end }}
 
 <!-- Filters -->
 <form method="GET" action="/filters" style="margin-bottom:20px;">
