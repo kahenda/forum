@@ -12,6 +12,6 @@ type Reaction struct {
 	ID         int          `json:"id"`
 	UserID     int          `json:"user_id"`
 	TargetType string       `json:"target_type"`
-	TargetID   int          `json:"target_id"`   
-	Type       ReactionType `json:"type"`        
+	TargetID   int          `json:"target_id"`
+	Type       ReactionType `json:"type"`
 }

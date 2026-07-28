@@ -25,10 +25,14 @@ func RespondJSON(w http.ResponseWriter, status int, data interface{}) {
 	json.NewEncoder(w).Encode(data)
 }
 
-func BadRequest(w http.ResponseWriter, msg string)      { RespondError(w, http.StatusBadRequest, msg) }
-func Unauthorized(w http.ResponseWriter, msg string)     { RespondError(w, http.StatusUnauthorized, msg) }
-func Forbidden(w http.ResponseWriter, msg string)        { RespondError(w, http.StatusForbidden, msg) }
-func NotFound(w http.ResponseWriter, msg string)         { RespondError(w, http.StatusNotFound, msg) }
-func MethodNotAllowed(w http.ResponseWriter, msg string) { RespondError(w, http.StatusMethodNotAllowed, msg) }
-func InternalError(w http.ResponseWriter, msg string)    { RespondError(w, http.StatusInternalServerError, msg) }
-func Conflict(w http.ResponseWriter, msg string)         { RespondError(w, http.StatusConflict, msg) }
+func BadRequest(w http.ResponseWriter, msg string)   { RespondError(w, http.StatusBadRequest, msg) }
+func Unauthorized(w http.ResponseWriter, msg string) { RespondError(w, http.StatusUnauthorized, msg) }
+func Forbidden(w http.ResponseWriter, msg string)    { RespondError(w, http.StatusForbidden, msg) }
+func NotFound(w http.ResponseWriter, msg string)     { RespondError(w, http.StatusNotFound, msg) }
+func MethodNotAllowed(w http.ResponseWriter, msg string) {
+	RespondError(w, http.StatusMethodNotAllowed, msg)
+}
+func InternalError(w http.ResponseWriter, msg string) {
+	RespondError(w, http.StatusInternalServerError, msg)
+}
+func Conflict(w http.ResponseWriter, msg string) { RespondError(w, http.StatusConflict, msg) }

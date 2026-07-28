@@ -4,7 +4,7 @@ import "golang.org/x/crypto/bcrypt"
 
 const (
 	MinPasswordLength = 8
-	HashCost = bcrypt.DefaultCost
+	HashCost          = bcrypt.DefaultCost
 )
 
 // HashPassword hashes a plain-text password using bcrypt.

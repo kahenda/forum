@@ -3,11 +3,11 @@ package auth
 import (
 	"database/sql"
 	"errors"
+	"log"
 	"net/http"
+	"net/mail"
 	"strings"
 	"time"
-	"log"
-	"net/mail"
 
 	"github.com/kahenda/forum/internal/httputil"
 	"github.com/kahenda/forum/internal/models"
